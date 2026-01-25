@@ -77,6 +77,9 @@ class Trading():
         # Get argument parse options
         self.option = option
 
+        # Thread lock for shared state
+        self.trade_lock = threading.Lock()
+
         # Define parser vars
         self.order_id = self.option.orderid
         self.quantity = self.option.quantity
@@ -131,7 +134,8 @@ class Trading():
             #print('Buy order created id:%d, q:%.8f, p:%.8f' % (orderId, quantity, float(buyPrice)))
             self.logger.info('%s : Buy order created id:%d, q:%.8f, p:%.8f, Take profit aprox :%.8f' % (symbol, orderId, quantity, float(buyPrice), profitableSellingPrice))
 
-            self.order_id = orderId
+            with self.trade_lock:
+                self.order_id = orderId
 
             return orderId
 
@@ -166,7 +170,8 @@ class Trading():
                 self.cancel(symbol, orderId)
                 #print('Buy order fail (Not filled) Cancel order...')
                 self.logger.warning('Buy order fail (Not filled) Cancel order...')
-                self.order_id = 0
+                with self.trade_lock:
+                    self.order_id = 0
                 return
 
         sell_order = Orders.sell_limit(symbol, quantity, sell_price)
@@ -188,8 +193,9 @@ class Trading():
             self.logger.info('Profit: %%%s. Buy price: %.8f Sell price: %.8f' % (self.option.profit, float(sell_order['price']), sell_price))
 
 
-            self.order_id = 0
-            self.order_data = None
+            with self.trade_lock:
+                self.order_id = 0
+                self.order_data = None
 
             return
 
@@ -215,6 +221,7 @@ class Trading():
                 self.cancel(symbol, sell_id)
                 exit(1)
 
+            sell_status = Orders.get_order(symbol, sell_id)['status']
             while (sell_status != 'FILLED'):
                 time.sleep(self.WAIT_TIME_CHECK_SELL)
                 sell_status = Orders.get_order(symbol, sell_id)['status']
@@ -226,8 +233,9 @@ class Trading():
                 self.logger.info('Sold! Continue trading...')
 
 
-            self.order_id = 0
-            self.order_data = None
+            with self.trade_lock:
+                self.order_id = 0
+                self.order_data = None
 
     def stop(self, symbol, quantity, orderId, last_price):
         # If the target is not reached, stop-loss.
@@ -283,8 +291,9 @@ class Trading():
                 return True
 
         elif status == 'FILLED':
-            self.order_id = 0
-            self.order_data = None
+            with self.trade_lock:
+                self.order_id = 0
+                self.order_data = None
             print('Order filled')
             return True
         else:
@@ -325,8 +334,9 @@ class Trading():
                     #print('Buy market order')
                     self.logger.info('Buy market order')
 
-                    self.order_id = buyo['orderId']
-                    self.order_data = buyo
+                    with self.trade_lock:
+                        self.order_id = buyo['orderId']
+                        self.order_data = buyo
 
                     if buyo == True:
                         break
@@ -337,8 +347,9 @@ class Trading():
                     break
 
             elif status == 'FILLED':
-                self.order_id = order['orderId']
-                self.order_data = order
+                with self.trade_lock:
+                    self.order_id = order['orderId']
+                    self.order_data = order
                 #print('Filled')
                 self.logger.info('Filled')
                 break
@@ -355,14 +366,16 @@ class Trading():
         check_order = Orders.get_order(symbol, orderId)
 
         if not check_order:
-            self.order_id = 0
-            self.order_data = None
+            with self.trade_lock:
+                self.order_id = 0
+                self.order_data = None
             return True
 
-        if check_order['status'] == 'NEW' or check_order['status'] != 'CANCELLED':
+        if check_order['status'] == 'NEW' or check_order['status'] == 'PARTIALLY_FILLED':
             Orders.cancel_order(symbol, orderId)
-            self.order_id = 0
-            self.order_data = None
+            with self.trade_lock:
+                self.order_id = 0
+                self.order_data = None
             return True
 
     def calc(self, lastBid):
@@ -454,17 +467,80 @@ class Trading():
         '''
         if (lastAsk >= profitableSellingPrice and self.option.mode == 'profit') or \
            (lastPrice <= float(self.option.buyprice) and self.option.mode == 'range'):
-            self.logger.info ("MOde: {0}, Lastsk: {1}, Profit Sell Price {2}, ".format(self.option.mode, lastAsk, profitableSellingPrice))
+            
+            # Use technical analysis for buy confirmation in profit mode
+            buy_confidence = 1.0  # Default to full confidence for range mode
+            if self.option.mode == 'profit':
+                buy_confidence = self.logic(symbol, lastPrice, lastBid, lastAsk)
+                
+            # Only proceed with buy if confidence is above threshold (0.6 = 60%)
+            if buy_confidence >= 0.6:
+                self.logger.info ("Mode: {0}, LastAsk: {1}, Profit Sell Price {2}, Confidence: {3:.2f}".format(
+                    self.option.mode, lastAsk, profitableSellingPrice, buy_confidence))
 
-            if self.order_id == 0:
-                self.buy(symbol, quantity, buyPrice, profitableSellingPrice)
+                if self.order_id == 0:
+                    self.buy(symbol, quantity, buyPrice, profitableSellingPrice)
 
-                # Perform check/sell action
-                # checkAction = threading.Thread(target=self.check, args=(symbol, self.order_id, quantity,))
-                # checkAction.start()
+                    # Perform check/sell action
+                    # checkAction = threading.Thread(target=self.check, args=(symbol, self.order_id, quantity,))
+                    # checkAction.start()
+            else:
+                self.logger.debug('Buy signal rejected: confidence %.2f below threshold' % buy_confidence)
 
-    def logic(self):
-        return 0
+
+    def logic(self, symbol, lastPrice, lastBid, lastAsk):
+        """
+        Implements basic technical analysis to improve buy decision-making.
+        Returns a confidence score (0-1) indicating whether to proceed with buy.
+        
+        Args:
+            symbol: Trading pair symbol
+            lastPrice: Current market price
+            lastBid: Current bid price
+            lastAsk: Current ask price
+            
+        Returns:
+            float: Confidence score (0.0 = don't buy, 1.0 = high confidence to buy)
+        """
+        try:
+            confidence = 0.5  # Base confidence
+            
+            # Factor 1: Spread analysis
+            # Tighter spreads indicate better liquidity and lower risk
+            spread = (lastAsk - lastBid) / lastBid
+            if spread < 0.001:  # Very tight spread (< 0.1%)
+                confidence += 0.2
+            elif spread < 0.002:  # Tight spread (< 0.2%)
+                confidence += 0.1
+            elif spread > 0.005:  # Wide spread (> 0.5%) - risky
+                confidence -= 0.2
+            
+            # Factor 2: Price position analysis
+            # Check if current price is closer to bid (good for buying) or ask
+            price_position = (lastPrice - lastBid) / (lastAsk - lastBid) if lastAsk != lastBid else 0.5
+            if price_position < 0.3:  # Price closer to bid - good buy opportunity
+                confidence += 0.15
+            elif price_position > 0.7:  # Price closer to ask - less favorable
+                confidence -= 0.1
+            
+            # Factor 3: Momentum check using bid/ask difference
+            # If bid is strong (close to last price), it indicates buying pressure
+            bid_strength = 1 - abs(lastPrice - lastBid) / lastPrice if lastPrice > 0 else 0
+            if bid_strength > 0.999:  # Very strong bid
+                confidence += 0.15
+            
+            # Ensure confidence stays within bounds
+            confidence = max(0.0, min(1.0, confidence))
+            
+            self.logger.debug('Logic confidence: %.2f (spread: %.4f%%, position: %.2f)' % 
+                            (confidence, spread * 100, price_position))
+            
+            return confidence
+            
+        except Exception as e:
+            self.logger.error('Logic error: %s' % e)
+            return 0.5  # Return neutral confidence on error
+
 
     def filters(self):
 
@@ -623,6 +699,11 @@ class Trading():
            actionTrader = threading.Thread(target=self.action, args=(symbol,))
            actions.append(actionTrader)
            actionTrader.start()
+
+           # Clean up old finished threads to prevent memory leak
+           # Keep only last 10 threads for monitoring
+           if len(actions) > 10:
+               actions = [t for t in actions[-10:] if t.is_alive()] + [actionTrader]
 
            endTime = time.time()
 
