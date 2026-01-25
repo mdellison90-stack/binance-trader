@@ -26,16 +26,30 @@ This is an experimental bot for auto trading the binance.com exchange. [@yasinku
 
 ## Requirements
 
-    sudo pip install requests
-
     Python 3
-        import os
-        import sys
-        import time
-        import config
-        import argparse
-        import threading
-        import sqlite3
+
+## Installation
+
+You can install binance-trader in several ways:
+
+### Using pip (recommended)
+
+    pip install .
+
+Or for development (editable install):
+
+    pip install -e .
+
+### Manual installation
+
+If you prefer to run without installation:
+
+    pip install requests
+
+Then run the scripts directly from the project root:
+
+    python trader.py --symbol XVGBTC
+    python balance.py
 
 ## Usage
 
