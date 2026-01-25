@@ -71,6 +71,18 @@ class Trading():
     # Type of commision, Default BNB_COMMISION
     commision = BNB_COMMISION
 
+    # Trading logic constants
+    EPSILON = 1e-8  # Small value for floating-point comparisons and division protection
+    
+    # Confidence threshold and adjustment factors for technical analysis
+    CONFIDENCE_THRESHOLD = 0.6  # Minimum confidence (60%) required to execute buy
+    SPREAD_TIGHT_THRESHOLD = 0.001  # < 0.1% spread considered very tight
+    SPREAD_MEDIUM_THRESHOLD = 0.002  # < 0.2% spread considered tight
+    SPREAD_WIDE_THRESHOLD = 0.005  # > 0.5% spread considered risky
+    PRICE_POSITION_BUY = 0.3  # Price < 30% from bid to ask is good buy opportunity
+    PRICE_POSITION_SELL = 0.7  # Price > 70% from bid to ask is less favorable
+    BID_STRENGTH_THRESHOLD = 0.999  # 99.9% bid strength indicates strong buying pressure
+
     def __init__(self, option):
         print("options: {0}".format(option))
 
@@ -473,8 +485,8 @@ class Trading():
             if self.option.mode == 'profit':
                 buy_confidence = self.logic(symbol, lastPrice, lastBid, lastAsk)
                 
-            # Only proceed with buy if confidence is above threshold (0.6 = 60%)
-            if buy_confidence >= 0.6:
+            # Only proceed with buy if confidence is above threshold
+            if buy_confidence >= self.CONFIDENCE_THRESHOLD:
                 self.logger.info ("Mode: {0}, LastAsk: {1}, Profit Sell Price {2}, Confidence: {3:.2f}".format(
                     self.option.mode, lastAsk, profitableSellingPrice, buy_confidence))
 
@@ -507,13 +519,13 @@ class Trading():
             
             # Factor 1: Spread analysis
             # Tighter spreads indicate better liquidity and lower risk
-            if lastBid > 1e-8:  # Protect against division by zero
+            if lastBid > self.EPSILON:  # Protect against division by zero
                 spread = (lastAsk - lastBid) / lastBid
-                if spread < 0.001:  # Very tight spread (< 0.1%)
+                if spread < self.SPREAD_TIGHT_THRESHOLD:
                     confidence += 0.2
-                elif spread < 0.002:  # Tight spread (< 0.2%)
+                elif spread < self.SPREAD_MEDIUM_THRESHOLD:
                     confidence += 0.1
-                elif spread > 0.005:  # Wide spread (> 0.5%) - risky
+                elif spread > self.SPREAD_WIDE_THRESHOLD:
                     confidence -= 0.2
             else:
                 # Invalid bid price, reduce confidence
@@ -522,20 +534,20 @@ class Trading():
             # Factor 2: Price position analysis
             # Check if current price is closer to bid (good for buying) or ask
             spread_diff = lastAsk - lastBid
-            if spread_diff > 1e-8:  # Ensure valid spread
+            if spread_diff > self.EPSILON:  # Ensure valid spread
                 price_position = (lastPrice - lastBid) / spread_diff
-                if price_position < 0.3:  # Price closer to bid - good buy opportunity
+                if price_position < self.PRICE_POSITION_BUY:
                     confidence += 0.15
-                elif price_position > 0.7:  # Price closer to ask - less favorable
+                elif price_position > self.PRICE_POSITION_SELL:
                     confidence -= 0.1
             else:
                 price_position = 0.5  # No spread, neutral position
             
             # Factor 3: Momentum check using bid/ask difference
             # If bid is strong (close to last price), it indicates buying pressure
-            if lastPrice > 1e-8:  # Protect against division by zero
+            if lastPrice > self.EPSILON:  # Protect against division by zero
                 bid_strength = 1 - abs(lastPrice - lastBid) / lastPrice
-                if bid_strength > 0.999:  # Very strong bid
+                if bid_strength > self.BID_STRENGTH_THRESHOLD:
                     confidence += 0.15
             else:
                 bid_strength = 0
@@ -714,10 +726,10 @@ class Trading():
            # Clean up old finished threads to prevent memory leak
            # Keep only last 10 threads for monitoring
            if len(actions) > 10:
-               # In-place list modification to maintain references
-               finished_threads = [t for t in actions[:-1] if not t.is_alive()]
-               for t in finished_threads:
-                   actions.remove(t)
+               # Build new list to avoid modifying while iterating
+               active_threads = [t for t in actions if t.is_alive()]
+               # Keep the most recent threads up to limit
+               actions[:] = active_threads[-9:] + [actionTrader]
 
            endTime = time.time()
 
