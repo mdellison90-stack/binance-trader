@@ -58,47 +58,52 @@ class Binance:
 
                 print('%.2f%% profit : %s (bid:%.8f-ask%.8f)' % (profit, coin['symbol'], lastBid, lastAsk))
 
-try:
+def main():
+    try:
 
-    m = Binance()
+        m = Binance()
 
-    print('1 -) Print orders')
-    print('2 -) Scan profits')
-    print('3 -) List balances')
-    print('4 -) Check balance')
-    print('Enter option number: Ex: 2')
+        print('1 -) Print orders')
+        print('2 -) Scan profits')
+        print('3 -) List balances')
+        print('4 -) Check balance')
+        print('Enter option number: Ex: 2')
 
-    option = input()
+        option = input()
 
-    if option is '1':
+        if option is '1':
 
-        print('Enter symbol: Ex: XVGBTC')
+            print('Enter symbol: Ex: XVGBTC')
 
-        symbol = input()
+            symbol = input()
 
-        # Orders
-        print('%s Orders' % (symbol))
-        m.orders(symbol, 10)
+            # Orders
+            print('%s Orders' % (symbol))
+            m.orders(symbol, 10)
 
-    elif option is '3':
-        m.balances()
-    elif option is '4':
+        elif option is '3':
+            m.balances()
+        elif option is '4':
 
-        print('Enter asset: Ex: BTC')
+            print('Enter asset: Ex: BTC')
 
-        symbol = input()
+            symbol = input()
 
-        print('%s balance' % (symbol))
+            print('%s balance' % (symbol))
 
-        m.balance(symbol)
-    else:
+            m.balance(symbol)
+        else:
 
-        print('Enter Asset (Ex: BTC, ETC, BNB, USDT)')
+            print('Enter Asset (Ex: BTC, ETC, BNB, USDT)')
 
-        asset = input()
+            asset = input()
 
-        print('Profits scanning...')
-        m.profits(asset)
+            print('Profits scanning...')
+            m.profits(asset)
 
-except Exception as e:
-    print('Exception: %s' % e)
+    except Exception as e:
+        print('Exception: %s' % e)
+
+if __name__ == '__main__':
+    main()
+

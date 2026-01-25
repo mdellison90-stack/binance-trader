@@ -9,7 +9,7 @@ sys.path.insert(0, './app')
 
 from Trading import Trading
 
-if __name__ == '__main__':
+def main():
 
     # Set parser
     parser = argparse.ArgumentParser()
@@ -46,3 +46,6 @@ if __name__ == '__main__':
     # Get start
     t = Trading(option)
     t.run()
+
+if __name__ == '__main__':
+    main()
