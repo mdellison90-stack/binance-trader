@@ -24,18 +24,75 @@ This is an experimental bot for auto trading the binance.com exchange. [@yasinku
 
 1. Optional: run as an excutable application in Docker containers
 
+## Installation
+
+### Prerequisites
+
+- Python 3.7 or higher
+- pip (Python package manager)
+
+### Quick Start
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/yasinkuyu/binance-trader.git
+   cd binance-trader
+   ```
+
+2. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+   
+   Or install in development mode with additional tools:
+   ```bash
+   pip install -r requirements-dev.txt
+   ```
+
+3. Or use the Makefile:
+   ```bash
+   make install       # Production dependencies
+   make install-dev   # Development dependencies
+   ```
+
+### Alternative: Install as a Package
+
+You can also install the project as a Python package:
+
+```bash
+pip install -e .
+```
+
 ## Requirements
 
-    sudo pip install requests
+### Python Dependencies
 
-    Python 3
-        import os
-        import sys
-        import time
-        import config
-        import argparse
-        import threading
-        import sqlite3
+All dependencies are listed in `requirements.txt`:
+- requests>=2.28.0
+
+Python 3.7+ with standard library modules:
+- os
+- sys
+- time
+- argparse
+- threading
+- sqlite3
+- hashlib
+- hmac
+- logging
+
+### Development Dependencies
+
+For development, additional tools are available in `requirements-dev.txt`:
+- pytest (testing)
+- flake8, black, pylint (code quality)
+- mypy (type checking)
+
+## Requirements (Legacy)
+
+Legacy installation method (not recommended):
+
+    sudo pip install requests
 
 ## Usage
 
@@ -91,9 +148,51 @@ This is an experimental bot for auto trading the binance.com exchange. [@yasinku
 
 ## Run in a Docker container
 
-    docker build -t trader .
+Build the Docker image:
+```bash
+docker build -t binance-trader .
+```
 
-    docker run trader
+Or use Make:
+```bash
+make docker-build
+```
+
+Run the container (you'll need to pass arguments for the trader):
+```bash
+docker run binance-trader python /app/trader.py --symbol XVGBTC --quantity 300 --profit 1.3
+```
+
+Or use Make:
+```bash
+make docker-run
+```
+
+## Development
+
+### Running Tests
+
+```bash
+make test
+```
+
+### Code Quality
+
+Run linters:
+```bash
+make lint
+```
+
+Format code:
+```bash
+make format
+```
+
+### Clean Build Artifacts
+
+```bash
+make clean
+```
 
 ## DISCLAIMER
 
