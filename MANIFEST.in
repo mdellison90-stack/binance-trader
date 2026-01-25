@@ -3,8 +3,8 @@ include LICENSE
 include requirements.txt
 include requirements-dev.txt
 recursive-include app *.py
-recursive-include db *.db
 exclude .gitignore
 exclude .dockerignore
 global-exclude __pycache__
 global-exclude *.py[cod]
+global-exclude *.db
