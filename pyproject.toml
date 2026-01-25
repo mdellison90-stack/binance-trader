@@ -32,7 +32,3 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/yasinkuyu/binance-trader"
-
-[project.scripts]
-binance-trader = "trader:main"
-binance-balance = "balance:main"

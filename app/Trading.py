@@ -5,7 +5,10 @@
 import os
 import sys
 import time
-import config
+try:
+    from . import config
+except ImportError:
+    import config
 import threading
 import math
 import logging
@@ -13,8 +16,12 @@ import logging.handlers
 
 
 # Define Custom imports
-from Database import Database
-from Orders import Orders
+try:
+    from .Database import Database
+    from .Orders import Orders
+except ImportError:
+    from Database import Database
+    from Orders import Orders
 
 
 formater_str = '%(asctime)s,%(msecs)d %(levelname)s %(name)s: %(message)s'

@@ -3,12 +3,17 @@
 # @yasinkuyu
 
 import sys
+import os
 
-sys.path.insert(0, './app')
-
-from BinanceAPI import BinanceAPI
-
-import config
+# Try to import from installed package first, fall back to local development
+try:
+    from app.BinanceAPI import BinanceAPI
+    import app.config as config
+except ImportError:
+    # For local development, add app directory to path
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'app'))
+    from BinanceAPI import BinanceAPI
+    import config
 
 class Binance:
 

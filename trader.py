@@ -4,10 +4,15 @@
 
 import sys
 import argparse
+import os
 
-sys.path.insert(0, './app')
-
-from Trading import Trading
+# Try to import from installed package first, fall back to local development
+try:
+    from app.Trading import Trading
+except ImportError:
+    # For local development, add app directory to path
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'app'))
+    from Trading import Trading
 
 def main():
 

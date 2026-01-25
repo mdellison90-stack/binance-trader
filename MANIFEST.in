@@ -1,6 +1,8 @@
 include README.md
 include Dockerfile
 include .dockerignore
+include trader.py
+include balance.py
 recursive-include db *.sample.db
 recursive-include app *.sample.py
 recursive-include img *

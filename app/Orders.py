@@ -1,9 +1,13 @@
 # -*- coding: UTF-8 -*-
 # @yasinkuyu
-import config 
-
-from BinanceAPI import BinanceAPI
-from Messages import Messages
+try:
+    from . import config
+    from .BinanceAPI import BinanceAPI
+    from .Messages import Messages
+except ImportError:
+    import config 
+    from BinanceAPI import BinanceAPI
+    from Messages import Messages
 
 # Define Custom import vars
 client = BinanceAPI(config.api_key, config.api_secret)

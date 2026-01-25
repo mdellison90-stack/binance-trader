@@ -24,13 +24,8 @@ setup(
     # Package discovery
     packages=['app'],
     
-    # Entry points for command-line scripts
-    entry_points={
-        'console_scripts': [
-            'binance-trader=trader:main',
-            'binance-balance=balance:main',
-        ],
-    },
+    # Scripts (command-line tools)
+    scripts=['trader.py', 'balance.py'],
     
     # Python version requirement
     python_requires='>=3.0',
