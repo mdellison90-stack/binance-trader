@@ -7,7 +7,7 @@ name = "binance-trader"
 version = "0.2.0"
 description = "Experimental bot for auto trading the binance.com exchange"
 readme = "README.md"
-requires-python = ">=3.0"
+requires-python = ">=3.6"
 license = {text = "MIT"}
 authors = [
     {name = "yasinkuyu"}

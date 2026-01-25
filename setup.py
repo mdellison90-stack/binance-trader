@@ -28,7 +28,7 @@ setup(
     scripts=['trader.py', 'balance.py'],
     
     # Python version requirement
-    python_requires='>=3.0',
+    python_requires='>=3.6',
     
     # Dependencies
     install_requires=[

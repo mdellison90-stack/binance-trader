@@ -76,7 +76,7 @@ def main():
 
         option = input()
 
-        if option is '1':
+        if option == '1':
 
             print('Enter symbol: Ex: XVGBTC')
 
@@ -86,9 +86,9 @@ def main():
             print('%s Orders' % (symbol))
             m.orders(symbol, 10)
 
-        elif option is '3':
+        elif option == '3':
             m.balances()
-        elif option is '4':
+        elif option == '4':
 
             print('Enter asset: Ex: BTC')
 
