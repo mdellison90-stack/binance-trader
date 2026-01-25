@@ -371,7 +371,7 @@ class Trading():
                 self.order_data = None
             return True
 
-        if check_order['status'] == 'NEW' or check_order['status'] == 'PARTIALLY_FILLED':
+        if check_order['status'] in ['NEW', 'PARTIALLY_FILLED']:
             Orders.cancel_order(symbol, orderId)
             with self.trade_lock:
                 self.order_id = 0
@@ -507,27 +507,38 @@ class Trading():
             
             # Factor 1: Spread analysis
             # Tighter spreads indicate better liquidity and lower risk
-            spread = (lastAsk - lastBid) / lastBid
-            if spread < 0.001:  # Very tight spread (< 0.1%)
-                confidence += 0.2
-            elif spread < 0.002:  # Tight spread (< 0.2%)
-                confidence += 0.1
-            elif spread > 0.005:  # Wide spread (> 0.5%) - risky
-                confidence -= 0.2
+            if lastBid > 1e-8:  # Protect against division by zero
+                spread = (lastAsk - lastBid) / lastBid
+                if spread < 0.001:  # Very tight spread (< 0.1%)
+                    confidence += 0.2
+                elif spread < 0.002:  # Tight spread (< 0.2%)
+                    confidence += 0.1
+                elif spread > 0.005:  # Wide spread (> 0.5%) - risky
+                    confidence -= 0.2
+            else:
+                # Invalid bid price, reduce confidence
+                confidence -= 0.3
             
             # Factor 2: Price position analysis
             # Check if current price is closer to bid (good for buying) or ask
-            price_position = (lastPrice - lastBid) / (lastAsk - lastBid) if lastAsk != lastBid else 0.5
-            if price_position < 0.3:  # Price closer to bid - good buy opportunity
-                confidence += 0.15
-            elif price_position > 0.7:  # Price closer to ask - less favorable
-                confidence -= 0.1
+            spread_diff = lastAsk - lastBid
+            if spread_diff > 1e-8:  # Ensure valid spread
+                price_position = (lastPrice - lastBid) / spread_diff
+                if price_position < 0.3:  # Price closer to bid - good buy opportunity
+                    confidence += 0.15
+                elif price_position > 0.7:  # Price closer to ask - less favorable
+                    confidence -= 0.1
+            else:
+                price_position = 0.5  # No spread, neutral position
             
             # Factor 3: Momentum check using bid/ask difference
             # If bid is strong (close to last price), it indicates buying pressure
-            bid_strength = 1 - abs(lastPrice - lastBid) / lastPrice if lastPrice > 0 else 0
-            if bid_strength > 0.999:  # Very strong bid
-                confidence += 0.15
+            if lastPrice > 1e-8:  # Protect against division by zero
+                bid_strength = 1 - abs(lastPrice - lastBid) / lastPrice
+                if bid_strength > 0.999:  # Very strong bid
+                    confidence += 0.15
+            else:
+                bid_strength = 0
             
             # Ensure confidence stays within bounds
             confidence = max(0.0, min(1.0, confidence))
@@ -703,7 +714,10 @@ class Trading():
            # Clean up old finished threads to prevent memory leak
            # Keep only last 10 threads for monitoring
            if len(actions) > 10:
-               actions = [t for t in actions[-10:] if t.is_alive()] + [actionTrader]
+               # In-place list modification to maintain references
+               finished_threads = [t for t in actions[:-1] if not t.is_alive()]
+               for t in finished_threads:
+                   actions.remove(t)
 
            endTime = time.time()
 
