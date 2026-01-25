@@ -8,7 +8,7 @@ import os
 
 # Read the long description from README
 readme_path = os.path.join(os.path.dirname(__file__), 'README.md')
-with open(readme_path, 'r') as f:
+with open(readme_path, 'r', encoding='utf-8') as f:
     long_description = f.read()
 
 setup(
@@ -22,7 +22,7 @@ setup(
     url='https://github.com/yasinkuyu/binance-trader',
     
     # Package discovery
-    packages=['app'],
+    packages=find_packages(exclude=['tests*']),
     
     # Scripts (command-line tools)
     scripts=['trader.py', 'balance.py'],
@@ -32,7 +32,7 @@ setup(
     
     # Dependencies
     install_requires=[
-        'requests',
+        'requests>=2.20.0,<3.0.0',
     ],
     
     # Classifiers
