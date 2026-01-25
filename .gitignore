@@ -1,12 +1,60 @@
 
 # @yasinkuyu
 
+# Application config and data
 /app/config.py
 /db/orders.db
 /binance-trader.log
 
+# Python virtual environments
 **/env
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Python cache and compiled files
 *.pyc
-.pyc
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 .DS_Store
-.gitignore
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
