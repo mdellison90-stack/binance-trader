@@ -1,6 +1,8 @@
 FROM python:3-alpine
 
-RUN pip install requests
+# Copy requirements first for better caching
+COPY requirements.txt /tmp/
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY app/ /app
 COPY db/ /db
