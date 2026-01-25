@@ -22,7 +22,7 @@ setup(
     url='https://github.com/yasinkuyu/binance-trader',
     
     # Package discovery
-    packages=['app'],
+    packages=find_packages(),
     
     # Scripts (command-line tools)
     scripts=['trader.py', 'balance.py'],
